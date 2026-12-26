@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {projectFixture} from '../../../fixtures/runner/project-fixture.mjs';
+import {projectFixture, recordApproval} from '../../../fixtures/runner/project-fixture.mjs';
 import {canonical} from '../../lib/config/strict-json.mjs';
 import {writeGate} from '../../run/gate-files.mjs';
 import {sha256} from '../../lib/config/path-selection.mjs';
@@ -38,9 +38,7 @@ function approvedProject(t, {complete = true} = {}) {
   const receiptData = JSON.parse(fs.readFileSync(receipt, 'utf8'));
   Object.assign(receiptData.artifacts, gate.data.outputs);
   fs.writeFileSync(receipt, canonical(receiptData) + '\n');
-  gate.data.approval = {by: 'po@example.test', at: '2026-10-16T00:00:00Z'};
-  gate.data.model.states.human = 'APPROVED';
-  gate.data.model.decision = 'fixture-us-decision';
+  recordApproval(p.root, p.config, 'us', gate.data, {at: '2026-10-16T00:00:00Z'});
   writeGate(p.root, p.config, 'us', 'APPROVED', gate.data);
   return p;
 }

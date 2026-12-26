@@ -2,6 +2,12 @@
 
 All notable changes to this kit are documented here. This project uses the Keep a Changelog format.
 
+## [Unreleased]
+
+### Fixed
+
+- `run`, `status` and `decide` refuse an `APPROVED` or `NOT_REQUIRED` gate file that has no matching recorded decision or runner settlement. Gates completed by a batch import before this change must be approved again.
+
 ## [2.4.0] - 2026-10-16
 
 ### Added

@@ -491,6 +491,7 @@ Lint hai stage: `W-FLOW` (thiếu/sai flow hoặc screen), `W-TRACE` (US/AC khô
 | `Missing or empty context/selection: spec/reviews/` | 3 | Handoff bị chặn trên cấu hình mặc định (mục 5). Báo kit owner |
 | `scope-version-required: <definition>` | 2 | Danh sách file của stage đổi (thêm, xóa, đổi tên). Dừng, không viết tay file definition; hỏi kit owner |
 | `<file>: invalid first gate line …` | 3 | File gate bị sửa tay. Hỏi kit owner; đừng tự viết lại |
+| `<file>: GATE: … has no matching decision …` hoặc `… settlement …` | 3 | File gate không khớp quyết định hay lượt chạy đã ghi. Khôi phục file từ bản lưu; hoặc xóa đúng file gate đó, chạy lại, rồi PO duyệt bằng `decide.mjs` |
 
 ### 9.3. CLI và model
 

@@ -1,16 +1,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {canonical} from '../../tools/lib/config/strict-json.mjs';
 import {gateDefinition} from '../../tools/run/project-registries.mjs';
 import {sha256} from '../../tools/lib/config/path-selection.mjs';
 import {STAGES, GATE_VALUES, SKILL_REQUIRED_STAGES} from '../../tools/lib/config/config-loader.mjs';
+import {recordDecision} from '../../tools/run/decision-records.mjs';
 
 const runner = fileURLToPath(new URL('../../tools/run/run.mjs', import.meta.url));
 const agent = fileURLToPath(new URL('./fake-agent.mjs', import.meta.url));
 export const command = options => `${JSON.stringify(process.execPath)} ${JSON.stringify(agent)} '${JSON.stringify(options)}'`;
+// The decision record and audit event a PO approval leaves, without decide.mjs re-checking the gate first.
+export function recordApproval(root, config, stage, data, {by = 'po@example.test', at = new Date().toISOString()} = {}) {
+  const id = `fixture-${stage}-${randomUUID()}`; const {model} = data;
+  const overrides = data.review.findings.filter(row => row.disposition === 'accepted-minor').map(({id, reason, follow_up}) => ({id, reason, follow_up, decision: 'accepted-minor'}));
+  recordDecision(root, config, {id, scope: model.scope, pins: model.candidate, by, at, default: 'approve', reason: 'Fixture approval', overrides, exceptions: []}, {refs: [`${config.gates.dir}/${stage}.md`, ...model.receipts], dirty: false});
+  data.approval = {by, at}; model.states.human = 'APPROVED'; model.decision = id;
+  return data;
+}
 export function projectFixture(t, enabled = ['prd'], settings = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-runner-'));
   t?.after(() => fs.rmSync(root, {recursive: true, force: true}));
@@ -64,9 +74,7 @@ export function projectFixture(t, enabled = ['prd'], settings = {}) {
     return {raw, data: JSON.parse(/```gate-data\n([\s\S]*?)\n```/.exec(raw)[1])};
   };
   const approve = stage => {
-    const {data} = gate(stage);
-    data.approval = {by: 'po@example.test', at: new Date().toISOString()};
-    data.model.states.human = 'APPROVED'; data.model.decision = `fixture-${stage}-decision`;
+    const data = recordApproval(root, config, stage, gate(stage).data);
     write(`review/gates/${stage}.md`, `GATE: APPROVED\n\n\`\`\`gate-data\n${canonical(data)}\n\`\`\`\n`);
   };
   return {root, write, config, definitions, save, run, gate, approve};
