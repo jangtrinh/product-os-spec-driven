@@ -2,6 +2,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
+const {createHash}=require('node:crypto');
 const baseline=process.argv[2];
 const read=f=>baseline?execFileSync('git',['show',baseline+':'+f],{encoding:'utf8'}):fs.readFileSync(f,'utf8');
 const spec=read('SPEC.md'),format=read('format/SPEC-FORMAT-v2.md'),design=read('format/design-model.md'),gate=read('format/gate-model.md'),schemaReadme=read('format/schema/README.md');
@@ -21,12 +22,10 @@ const expected=['D','G'].flatMap(k=>Array.from({length:24},(_,i)=>'R-'+k+(i+1)))
 assert.deepEqual([...ids].sort(),expected.sort());
 console.log('48/48 requirements; D1-D12 12/12; missing 0; duplicate 0');
 const sourceMap=read('format/source-map.md');
-for(const [label,file] of [['Baseline SPEC','reference/baseline-v0.2/SPEC.md']]){
- const headings=fs.readFileSync(file,'utf8').split('\n').filter(x=>/^#{2,3} /.test(x));
- for(const h of headings)assert(sourceMap.includes('| '+label+' | '+h.replaceAll('|','\\|')+' |'),h);
- assert.equal(sourceMap.split('\n').filter(x=>x.startsWith('| '+label+' |')).length,headings.length);
- console.log(label+': '+headings.length+'/'+headings.length+' headings');
-}
+// The v0.2 baseline is not shipped; this pins its 28 section headings in source order.
+const baselineHeadings=sourceMap.split('\n').filter(x=>x.startsWith('| Baseline SPEC |')).map(x=>x.split(/(?<!\\)\|/)[2].trim());
+assert.equal(createHash('sha256').update(baselineHeadings.join('\n')).digest('hex'),'c5dbce20cf9c1ecc12c7fcee2647a9967751c89cad3fc48e8c5d93438c7cb204','Baseline SPEC headings');
+console.log('Baseline SPEC: '+baselineHeadings.length+' headings');
 const retainedRules=sourceMap.split('\n').filter(x=>x.startsWith('| Retained format rules |'));
 assert.equal(retainedRules.length,24);console.log(retainedRules.length+'/'+retainedRules.length+' retained format rules');
 const codes=[...new Set([...format.matchAll(/^\| ([A-Z]+-[A-Z0-9-]+) \|/gm)].map(x=>x[1]))];

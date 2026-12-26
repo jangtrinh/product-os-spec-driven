@@ -25,6 +25,8 @@ node --test tools/release/test/
 node --test tools/migrate/test/
 ```
 
+The release suite also runs every script in `format/checks/` and every `format/*controls*.cjs`, in a temporary copy. Run them there, not in your checkout: some rewrite a schema and restore it.
+
 For the public-content check specifically:
 
 ```sh

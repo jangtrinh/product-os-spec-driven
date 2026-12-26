@@ -118,6 +118,7 @@ These project-original bindings are distinct from spec-relative manifest copies.
 | pipeline-gates-baseline | pipeline | {"kind":"json","path":"gates.baseline"} |
 | pipeline-design-adapter | pipeline | {"kind":"json","path":"design_adapter"} |
 | pipeline-project-spec-root | pipeline | {"kind":"json","path":"project.spec_root"} |
+| pipeline-stages-optional-context | pipeline | {"kind":"json","path":"stages.*.optional_context[*]"} |
 | pipeline-stages-context | pipeline | {"kind":"json","path":"stages.*.context[*]"} |
 | pipeline-stages-skill | pipeline | {"kind":"json","path":"stages.*.skill.skills[*]"} |
 | pipeline-review-rubric | pipeline | {"kind":"json","path":"review.rubric"} |
