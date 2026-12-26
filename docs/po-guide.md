@@ -491,7 +491,7 @@ Lint hai stage: `W-FLOW` (thiếu/sai flow hoặc screen), `W-TRACE` (US/AC khô
 | `Missing or empty context/selection: spec/reviews/` | 3 | Handoff bị chặn trên cấu hình mặc định (mục 5). Báo kit owner |
 | `scope-version-required: <definition>` | 2 | Danh sách file của stage đổi (thêm, xóa, đổi tên). Dừng, không viết tay file definition; hỏi kit owner |
 | `<file>: invalid first gate line …` | 3 | File gate bị sửa tay. Hỏi kit owner; đừng tự viết lại |
-| `<file>: GATE: … has no matching decision …` hoặc `… settlement …` | 3 | File gate không khớp quyết định hay lượt chạy đã ghi. Khôi phục file từ bản lưu; hoặc xóa đúng file gate đó, chạy lại, rồi PO duyệt bằng `decide.mjs`. Nếu review còn lỗi Minor chưa quyết, chạy lại với `--stage <stage> --supersedes <mã receipt cũ> --reason "<lý do>"` |
+| `<file>: GATE: … has no matching decision …` hoặc `… settlement …` | 3 | File gate không khớp quyết định hay lượt chạy đã ghi. Khôi phục file từ bản lưu; hoặc xóa đúng file gate đó, chạy lại, rồi PO duyệt lại bằng `decide.mjs`, kể cả khi còn lỗi Minor |
 
 ### 9.3. CLI và model
 
@@ -513,6 +513,7 @@ Lint hai stage: `W-FLOW` (thiếu/sai flow hoặc screen), `W-TRACE` (US/AC khô
 | `<stage>: current PENDING gate required` | Gate chưa ở `PENDING`. Chạy `run.mjs` trước. Hết lượt thì dùng `--continue` |
 | `<stage>: Critical/Major finding blocks decision` | Không duyệt được. Dùng `--request-changes` hoặc chờ sửa |
 | `Every open Minor must be accepted with reason and follow-up` | Thêm `--accept-minor <id> --reason "…" --follow-up "…"` cho từng id còn mở |
+| `<stage>: approval cannot establish current independent eligibility` | Cùng nội dung này còn một biên nhận có kết quả review khác. Xóa file gate, chạy lại với `--stage <stage> --supersedes <mã receipt cũ> --reason "<lý do>"`, rồi duyệt. Nếu runner báo hết lượt review, PO chạy `--continue`, rồi chạy lại nguyên lệnh có `--supersedes` |
 | `<stage>: stale gate; source/context/output/config changed after review` | Output hoặc nguồn đổi sau review. Chạy lại `run.mjs` |
 | `<stage>: continuation requires an exhausted review or fix cap` | Stage chưa hết lượt. Chạy `run.mjs` bình thường |
 
