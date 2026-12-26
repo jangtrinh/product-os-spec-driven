@@ -93,7 +93,9 @@ export function decide(argv = process.argv.slice(2), print = console.log) {
       if (!finding) throw new RunnerError(`Unknown/non-open Minor finding: ${accepted.id}`);
       Object.assign(finding, {disposition: 'accepted-minor', accepted_by: options.as, reason: accepted.reason, follow_up: accepted.follow_up});
     }
-    if (options.approve && data.review.findings.some(row => row.disposition === 'open')) throw new RunnerError('Every open Minor must be accepted with reason and follow-up');
+    // Only this command's --accept-minor accepts a finding; a waiting gate that already carries one was edited.
+    const named = new Set(options.minors.map(row => row.id));
+    if (options.approve && data.review.findings.some(row => row.disposition === 'open' || row.disposition === 'accepted-minor' && !named.has(row.id))) throw new RunnerError('Every open Minor must be accepted with reason and follow-up');
     const value = options.approve ? 'APPROVED' : 'CHANGES_REQUESTED';
     const at = new Date().toISOString(); const id = `decision-${randomUUID()}`;
     const reason = options.request ?? 'PO approved current stage gate';

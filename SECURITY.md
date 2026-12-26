@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are supported for the current `2.3.x` line. Earlier versions are not supported in this public kit history.
+Security fixes are supported for the current `2.4.x` line. Earlier versions are not supported in this public kit history.
 
 ## Reporting a vulnerability
 

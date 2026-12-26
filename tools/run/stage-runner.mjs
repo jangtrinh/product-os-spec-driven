@@ -13,7 +13,8 @@ import {manualAgent} from './manual-agent.mjs';
 import {loadState, saveState, reserveAttempt} from './runtime-state.mjs';
 import {evaluate} from './eval-commands.mjs';
 import {parseReview, ReviewFormatError, reviewEligible, reviewerPrompt} from './review-results.mjs';
-import {writeGate, effectiveHash, disabledReview, versionsUsed} from './gate-files.mjs';
+import {writeGate, validateGate, effectiveHash, disabledReview, versionsUsed} from './gate-files.mjs';
+import {settlementReason} from './recorded-gates.mjs';
 import {immutableJson, appendAudit} from './audit-store.mjs';
 import {prepareReceipt, persistReceipt} from './evidence-records.mjs';
 import {loadEvidence, selectHeads} from './evidence-heads.mjs';
@@ -266,8 +267,9 @@ export async function runStage(root, config, registry, stage, options, previous,
     evals: state.eval_results, review, versions: {workflow: config.versions.workflow, templates: config.versions.templates, ruleset: config.versions.ruleset},
     change_requests: requests, invalidation: null, model,
   };
+  validateGate(data, value, stage, root, config.gates.dir);
+  appendAudit(root, {type: 'change', scope: model.scope, after: model.scope.revision, refs: [definition.id, ...receipts.values()], reason: settlementReason(value, `${evidenceReason ?? 'all current heads eligible'}; skipped disabled outputs: ${finalContext.skipped.join(', ') || 'none'}; dirty=${pins.dirty}`)});
   writeGate(root, config, stage, value, data);
-  appendAudit(root, {type: 'change', scope: model.scope, after: model.scope.revision, refs: [definition.id, ...receipts.values()], reason: `Stage settled ${value}; ${evidenceReason ?? 'all current heads eligible'}; skipped disabled outputs: ${finalContext.skipped.join(', ') || 'none'}; dirty=${pins.dirty}`});
   print(`${stage}: GATE: ${value} -> ${config.gates.dir}/${stage}.md${evidenceReason ? `; ${evidenceReason}` : ''}`);
   return value;
 }

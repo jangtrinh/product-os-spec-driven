@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {projectFixture} from '../../../fixtures/runner/project-fixture.mjs';
+import {projectFixture, recordApproval} from '../../../fixtures/runner/project-fixture.mjs';
 import {certifiedFixtureGraph} from '../../../fixtures/runner/amendment-controls.mjs';
 import {definitionRevision} from '../../lib/definition-scope.mjs';
 import {sha256} from '../../lib/config/path-selection.mjs';
@@ -82,14 +82,15 @@ function approvedFixture(t) {
   const graph = {version: '1', complete: true, nodes: defs.flatMap(def => [
     {id: `ac:${def.scope.ids[0]}`, kind: 'ac', source: def.outputs[0], revision: '1'},
   ]), edges: []};
+  // The certified graph covers decision records, so the approval is recorded first.
+  recordApproval(p.root, p.config, 'prd', aggregate.data);
   certifiedFixtureGraph(p, graph, template, 'scoped-graph-census');
   aggregate.data.inputs[p.config.gates.graph] = sha256(fs.readFileSync(path.join(p.root, p.config.gates.graph)));
-  writeGate(p.root, p.config, 'prd', 'PENDING', aggregate.data);
+  writeGate(p.root, p.config, 'prd', 'APPROVED', aggregate.data);
   for (const def of defs) {
     const file = scopedFile(p, def); const model = read(p, file);
     model.states.human = 'APPROVED'; model.decision = `fixture-po-${def.id}`; p.write(file, model);
   }
-  p.approve('prd');
   const control = p.run(); assert.equal(control.code, 0, control.out);
   const registry = loadRegistries(p.root, p.config);
   assert.equal(passedGateEligible(p.root, p.config, registry, 'prd', {...p.gate('prd'), value: 'APPROVED'}, pins), true);

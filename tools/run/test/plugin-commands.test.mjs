@@ -37,6 +37,20 @@ for (const host of ['codex', 'grok']) test(`${host} installer binds paths with s
   const collision = path.join(directory, 'spec-run'); fs.unlinkSync(collision); fs.mkdirSync(collision); fs.writeFileSync(path.join(collision, 'SKILL.md'), 'Owner file');
   r = call([]); assert.equal(r.status, 3); assert.match(r.stdout, /unrelated/); assert.equal(fs.readFileSync(path.join(collision, 'SKILL.md'), 'utf8'), 'Owner file');
 });
+for (const [host, directory] of [['codex', '.agents/skills'], ['grok', '.claude/skills']]) test(`${host} installer moves its own links to the kit folder it runs from`, t => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'spec host move-'))); t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  const home = path.join(root, 'home'), older = path.join(root, 'older kit');
+  for (const file of ['skills/', 'scripts/install-hosts.mjs']) fs.cpSync(path.join(kit, file), path.join(older, file), {recursive: true});
+  const call = (from, args = []) => spawnSync(process.execPath, [path.join(from, 'scripts/install-hosts.mjs'), '--host', host, '--home', home, ...args], {encoding: 'utf8'});
+  assert.equal(call(older).status, 0);
+  const link = path.join(home, directory, 'spec-status'), before = fs.readlinkSync(link);
+  assert.equal(call(kit, ['--check']).status, 1); assert.equal(fs.readlinkSync(link), before, '--check changes nothing');
+  const moved = call(kit); assert.equal(moved.status, 0, moved.stdout + moved.stderr);
+  assert.notEqual(fs.readlinkSync(link), before); assert.equal(call(kit, ['--check']).status, 0);
+  assert.ok(!fs.readFileSync(path.join(link, 'SKILL.md'), 'utf8').includes(older));
+  fs.unlinkSync(link); fs.symlinkSync(path.join(root, 'elsewhere/spec-status'), link);
+  const refused = call(kit); assert.equal(refused.status, 3); assert.match(refused.stdout, /Refusing unrelated skill/);
+});
 test('embedded runtime works from a read-only plugin cache with spaces without plans, evidence or dependencies', t => {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin cache with spaces '));
   const cache = path.join(scratch, 'read only kit'), project = path.join(scratch, 'new project'); fs.mkdirSync(cache);

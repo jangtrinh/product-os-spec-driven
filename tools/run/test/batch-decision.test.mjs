@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {batchFixture} from '../../../fixtures/runner/batch-fixture.mjs';
 import {resolveOverrides} from '../import-decision.mjs';
+import {writeGate} from '../gate-files.mjs';
 
 test('batch import validates full membership/pins/authority and is idempotent', t => {
   const p = batchFixture(t); const r = p.importBatch(); assert.equal(r.code, 0, r.out);
@@ -27,6 +28,16 @@ test('per-AC override precedes per-US then default; requested/deferred remains p
   const definitions = p.config.gates.scoped_definitions.map(binding => JSON.parse(fs.readFileSync(path.join(p.root, `review/definitions/${binding.id}/1.json`), 'utf8')));
   assert.deepEqual(definitions.map(def => JSON.parse(fs.readFileSync(path.join(p.root, `review/gates/scoped/${def.id}/${def.scope.revision}.json`), 'utf8')).states.human), ['APPROVED', 'PENDING']);
   assert.match(p.gate('prd').raw, /^GATE: PENDING/);
+});
+test('a batch leaves a gate waiting when the gate already marks a Minor finding accepted', t => {
+  const p = batchFixture(t); const {data} = p.gate('prd');
+  data.review.findings.push({id: 'F-09', criterion: data.review.criteria[0].id, severity: 'Minor', file: 'spec/prd.txt', line: 1, impact: 'Gap', fix: 'Align', owner: 'dev', disposition: 'accepted-minor', reason: 'Fine', accepted_by: 'po@example.test', follow_up: 'Later'});
+  writeGate(p.root, p.config, 'prd', 'PENDING', data);
+  const r = p.importBatch(); assert.equal(r.code, 0, r.out); assert.match(p.gate('prd').raw, /^GATE: PENDING/);
+});
+test('a batch keeps the decision of a stage gate that is already approved', t => {
+  const p = batchFixture(t); p.approve('prd'); const before = p.gate('prd').raw;
+  const r = p.importBatch(); assert.equal(r.code, 0, r.out); assert.equal(p.gate('prd').raw, before);
 });
 test('missing authority, NA-only, self-grade and old semantic outcome never waive quality', t => {
   const p = batchFixture(t); const noAuthority = p.run(['--import-decision', 'decision.json', '--packet-data', 'packet-data.json']); assert.equal(noAuthority.code, 2, noAuthority.out);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {projectFixture} from '../../../fixtures/runner/project-fixture.mjs';
+import {projectFixture, recordApproval} from '../../../fixtures/runner/project-fixture.mjs';
 import {writeGate} from '../gate-files.mjs';
 
 const criteria = [{id: 'source', mandatory: true, score: 2, evidence: 'Source compared'}];
@@ -26,8 +26,7 @@ for (const changed of ['input/po-spec.txt', 'prompts/_common.md', 'prompts/revie
     assert.equal(p.gate('prd').data.model.states.freshness, 'STALE', 'no fresh PENDING gate');
     // Even an attempted acceptance of the old gate cannot authorize changed inputs.
     Object.assign(before.review.findings[0], {disposition: 'accepted-minor', accepted_by: 'po@example.test', reason: 'Presentation only', follow_up: 'Later'});
-    before.approval = {by: 'po@example.test', at: new Date().toISOString()};
-    before.model.states.human = 'APPROVED'; before.model.decision = 'old-minor-acceptance';
+    recordApproval(p.root, p.config, 'prd', before);
     writeGate(p.root, p.config, 'prd', 'APPROVED', before);
     assert.equal(p.run().code, 2, 'old PO acceptance cannot complete traversal');
   });

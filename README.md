@@ -126,7 +126,7 @@ node scripts/install-hosts.mjs --host codex
 node scripts/install-hosts.mjs --host grok
 ```
 
-Use `--check` for a read-only installation check. Codex and Grok use parity command names such as `spec-status`. The installer is [scripts/install-hosts.mjs](scripts/install-hosts.mjs); the Codex prompt mirror is [prompts/doctor.md](prompts/doctor.md).
+Run the same command from a newer kit folder to move an existing installation to it. Use `--check` for a read-only installation check. Codex and Grok use parity command names such as `spec-status`. The installer is [scripts/install-hosts.mjs](scripts/install-hosts.mjs); the Codex prompt mirror is [prompts/doctor.md](prompts/doctor.md).
 
 Factory has plugin manifests that have not been smoke-tested.
 

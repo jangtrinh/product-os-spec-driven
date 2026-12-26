@@ -3,6 +3,7 @@ import {canonical, parseJson} from '../lib/config/strict-json.mjs';
 import {hashes, localPath, sha256, writeLocal, RunnerError} from '../lib/config/path-selection.mjs';
 import {schema, validateSchema} from '../lib/config/schema-validation.mjs';
 import {STAGES, GATE_VALUES} from '../lib/config/config-loader.mjs';
+import {assertRecordedGate} from './recorded-gates.mjs';
 
 const common = schema('model-common.schema.json').$defs;
 const string = {type: 'string', minLength: 1};
@@ -74,6 +75,7 @@ export function readGate(root, config, stage) {
   if (blocks.length !== 1) throw new RunnerError(`${relative}: exactly one gate-data block required`);
   const data = validateGate(parseJson(blocks[0][1], relative), value, stage, root, config.gates.dir);
   const after = text.slice(blocks[0].index + blocks[0][0].length).trim();
+  assertRecordedGate(root, config, {value, data, relative});
   return {value, data, relative, request: after.startsWith('CHANGE REQUEST:') ? after.slice('CHANGE REQUEST:'.length).trim() : ''};
 }
 export function writeGate(root, config, stage, value, data, request = null) {

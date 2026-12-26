@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {projectFixture, command} from '../../../fixtures/runner/project-fixture.mjs';
+import {projectFixture, command, recordApproval} from '../../../fixtures/runner/project-fixture.mjs';
 import {parseReview, reviewEligible} from '../review-results.mjs';
 import {writeGate} from '../gate-files.mjs';
 
@@ -30,16 +30,17 @@ test('human gate accepts per-finding PO decision without rewriting reviewer rece
   const before = fs.readFileSync(receipt);
   Object.assign(data.review.findings[0], {disposition: 'accepted-minor', accepted_by: 'po@example.test', reason: 'Presentation only', follow_up: 'Cleanup next release'});
   assert.equal(reviewEligible(data.review, {approvers: p.config.roles.po.approvers}), true);
-  data.approval = {by: 'po@example.test', at: new Date().toISOString()}; data.model.states.human = 'APPROVED'; data.model.decision = 'po-minor-decision';
+  recordApproval(p.root, p.config, 'prd', data);
   writeGate(p.root, p.config, 'prd', 'APPROVED', data);
   const {poReviewForReceipt} = await import('../minor-decisions.mjs');
   const observed = JSON.parse(fs.readFileSync(receipt));
   assert.ok(poReviewForReceipt(observed, {value: 'APPROVED', data}, p.config.roles.po.approvers));
   const wrongScope = {value: 'APPROVED', data: {...data, model: {...data.model, scope: {...data.model.scope, ids: ['us']}}}};
   assert.equal(poReviewForReceipt(observed, wrongScope, p.config.roles.po.approvers), null);
+  assert.equal(poReviewForReceipt(observed, {value: 'APPROVED', data}, ['other-po@example.test']), null);
   const result = p.run(); assert.equal(result.code, 0, result.out); assert.deepEqual(fs.readFileSync(receipt), before);
   data.review.findings[0].accepted_by = 'dev@example.test'; writeGate(p.root, p.config, 'prd', 'APPROVED', data);
-  assert.equal(p.run().code, 2);
+  assert.equal(p.run().code, 3);
 });
 test('PO changes request re-enters writer with retained finding text', t => {
   const p = fixture(t, 3); const capture = path.join(p.root, 'writer-input.jsonl');

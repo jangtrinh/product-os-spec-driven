@@ -96,6 +96,8 @@ export function importDecision(root, config, registry, options, print) {
       return model.states.human === 'APPROVED' && model.states.freshness === 'CURRENT';
     });
     const gate = readGate(root, config, stage);
+    // Another decision already approved this gate, or it marks a Minor accepted, which only decide.mjs can record.
+    if (gate?.value === 'APPROVED' && gate.data.model.decision !== decision.id || gate?.data.review.findings.some(row => row.disposition === 'accepted-minor')) continue;
     if (gate && all && reviewEligible(gate.data.review, {required: true, approvers: config.roles.po.approvers ?? []})) {
       const data = {...gate.data, approval: {by: decision.by, at: decision.at}, model: {...gate.data.model, decision: decision.id, states: {...gate.data.model.states, human: 'APPROVED'}}};
       validateGate(data, 'APPROVED', stage, root, config.gates.dir);
@@ -107,7 +109,7 @@ export function importDecision(root, config, registry, options, print) {
   validateSchema(nextChange, schema('change-set.schema.json'), 'approved Change Set');
   // The same PO-approval ratification as decide.mjs, for every stage this batch approves; its decision event scope is the batch scope.
   const amendmentPlans = aggregateUpdates.map(({stage, data}) => ({stage, plan: prepareAmendments(root, config, registry, stage, {decision: decision.id, scope: data.model.scope, at: decision.at, outputs: data.outputs})}));
-  const {event} = recordDecision(root, config, decision, {refs: [decision.packet_id, decision.data_sha256, currentChange.id, ...amendmentPlans.flatMap(row => row.plan.ids)], dirty: live.dirty, schemaName: 'batch-decision.schema.json'});
+  const {event} = recordDecision(root, config, decision, {refs: [decision.packet_id, decision.data_sha256, currentChange.id, ...aggregateUpdates.flatMap(({stage, data}) => [`${config.gates.dir}/${stage}.md`, ...data.model.receipts]), ...amendmentPlans.flatMap(row => row.plan.ids)], dirty: live.dirty, schemaName: 'batch-decision.schema.json'});
   for (const {stage, plan} of amendmentPlans) sealAmendments(root, config, registry, stage, plan, decision.scope);
   immutableJson(root, savedPacket, packet, 'packet-data.schema.json');
   for (const {file, model} of updates) { validateSchema(model, schema('gate-state.schema.json'), file); writeLocal(root, file, canonical(model) + '\n'); }

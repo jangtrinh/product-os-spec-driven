@@ -8,6 +8,8 @@ import {impactClosure, propagationEligible} from '../impact-closure.mjs';
 import {loadRegistries} from '../registries.mjs';
 import {invalidateGates} from '../invalidate-gates.mjs';
 import {writeGate} from '../gate-files.mjs';
+import {settlementReason} from '../recorded-gates.mjs';
+import {appendAudit} from '../audit-store.mjs';
 import {sha256} from '../../lib/config/path-selection.mjs';
 import {certifiedFixtureGraph} from '../../../fixtures/runner/amendment-controls.mjs';
 
@@ -24,7 +26,9 @@ function scopedClosureFixture(t, complete) {
   p.write('review/graph.json', {version: '1', complete, nodes, edges}); p.save(); assert.equal(p.run().code, 0);
   const gate = p.gate('prd'); const id = gate.data.model.receipts[0];
   const receipt = JSON.parse(fs.readFileSync(path.join(p.root, `review/receipts/${id}.json`), 'utf8'));
-  gate.data.model.receipts.push('graph-census'); writeGate(p.root, p.config, 'prd', 'NOT_REQUIRED', gate.data);
+  gate.data.model.receipts.push('graph-census');
+  appendAudit(p.root, {type: 'change', scope: gate.data.model.scope, refs: [gate.data.model.definition.id, ...gate.data.model.receipts], reason: settlementReason('NOT_REQUIRED', 'fixture links the graph census')});
+  writeGate(p.root, p.config, 'prd', 'NOT_REQUIRED', gate.data);
   const graph = {version:'1', complete, nodes, edges};
   // Input paths are declared by the pipeline. The explicit AC source mappings
   // above are the fixture's local observable outcomes used as impact seeds.

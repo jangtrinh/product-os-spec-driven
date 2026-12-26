@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {batchFixture} from '../../../fixtures/runner/batch-fixture.mjs';
 import {appendAudit} from '../audit-store.mjs';
+import {readGate} from '../gate-files.mjs';
 import {archiveBytes} from '../co-written-archive.mjs';
 import {sha256} from '../../lib/config/path-selection.mjs';
 
@@ -21,7 +22,7 @@ function withOpenAmendment(t, {goneBytes = false} = {}) {
 test('the batch import ratifies an open amendment of an approved stage like decide --approve', t => {
   const {p, event} = withOpenAmendment(t);
   const r = p.importBatch(); assert.equal(r.code, 0, r.out);
-  assert.equal(p.gate('prd').raw.split('\n')[0], 'GATE: APPROVED');
+  assert.equal(readGate(p.root, p.config, 'prd').value, 'APPROVED', 'the batch decision names the stage gate it completes');
   const record = JSON.parse(fs.readFileSync(path.join(p.root, `review/transitions/amend-${event.id}.json`), 'utf8'));
   assert.deepEqual([record.kind, record.authority, record.decision, record.to.stage, record.from.stage], ['backward', 'po', 'fixture-decision', 'prd', 'us']);
   const events = fs.readFileSync(path.join(p.root, 'review/audit.jsonl'), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));

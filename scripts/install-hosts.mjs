@@ -19,7 +19,8 @@ export function installHosts(argv = process.argv.slice(2), print = console.log) 
     }
     if (!['codex', 'grok'].includes(opt.host)) throw Error('Require --host codex|grok');
     const home = path.resolve(opt.home), directory = path.join(home, opt.host === 'codex' ? '.agents/skills' : '.claude/skills');
-    const bundle = path.join(home, '.local/share/product-os-spec-driven', createHash('sha256').update(kit).digest('hex').slice(0, 16), opt.host);
+    const bundles = path.join(home, '.local/share/product-os-spec-driven');
+    const bundle = path.join(bundles, createHash('sha256').update(kit).digest('hex').slice(0, 16), opt.host);
     const rows = commands.map(command => {
       const name = `spec-${command}`, target = path.join(bundle, name), link = path.join(directory, name);
       const source = fs.readFileSync(path.join(kit, `skills/${command}/SKILL.md`), 'utf8');
@@ -27,13 +28,16 @@ export function installHosts(argv = process.argv.slice(2), print = console.log) 
       if (body.includes('${CLAUDE_PLUGIN_ROOT}')) throw Error(`Unresolved kit root in ${name}`);
       return {name, link, target, body};
     });
+    const linked = row => path.resolve(fs.realpathSync(path.dirname(row.link)), fs.readlinkSync(row.link));
+    // A link this installer made from another kit folder, such as the previous release, points into the same bundle store.
+    const ours = row => { const [id, ...rest] = path.relative(bundles, linked(row)).split(path.sep); return /^[0-9a-f]{16}$/.test(id) && rest.join('/') === `${opt.host}/${row.name}`; };
     // Check every collision before creating or changing any file.
     for (const row of rows) {
       if (!fs.existsSync(row.link) && !fs.lstatSync(row.link, {throwIfNoEntry: false})) continue;
-      if (!fs.lstatSync(row.link).isSymbolicLink() || path.resolve(path.dirname(row.link), fs.readlinkSync(row.link)) !== row.target) throw Error(`Refusing unrelated skill ${row.link}`);
+      if (!fs.lstatSync(row.link).isSymbolicLink() || !ours(row)) throw Error(`Refusing unrelated skill ${row.link}`);
     }
     if (opt.check) {
-      const missing = rows.filter(row => !fs.existsSync(row.link) || !fs.existsSync(path.join(row.target, 'SKILL.md')) || fs.readFileSync(path.join(row.target, 'SKILL.md'), 'utf8') !== row.body);
+      const missing = rows.filter(row => !fs.existsSync(row.link) || linked(row) !== row.target || !fs.existsSync(path.join(row.target, 'SKILL.md')) || fs.readFileSync(path.join(row.target, 'SKILL.md'), 'utf8') !== row.body);
       for (const row of missing) print(`NOT INSTALLED/current: ${row.name}`);
       if (missing.length) return 1;
       print(`${opt.host}: 8/8 skills installed and current at ${directory}`); return 0;
@@ -43,6 +47,7 @@ export function installHosts(argv = process.argv.slice(2), print = console.log) 
       fs.mkdirSync(row.target, {recursive: true});
       const file = path.join(row.target, 'SKILL.md');
       if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== row.body) fs.writeFileSync(file, row.body);
+      if (fs.lstatSync(row.link, {throwIfNoEntry: false}) && linked(row) !== row.target) fs.unlinkSync(row.link);
       if (!fs.lstatSync(row.link, {throwIfNoEntry: false})) fs.symlinkSync(row.target, row.link);
       print(`${row.name} -> ${row.target}`);
     }
