@@ -4,8 +4,19 @@ All notable changes to this kit are documented here. This project uses the Keep 
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-26
+
+### Added
+
+- Lint fails a story, qualified acceptance criterion or REQ id written in the text when nothing defines it (`S-PROSE-REF`). A spec that passed before can fail on such an id: correct it, or write an id that was dropped or belongs to another document as code. Ids recorded in an intake document stay citable, and stories and requirements are compared only once the spec has one.
+- The release test suite runs every format check and its red controls in a copy without git history.
+
 ### Fixed
 
+- A gate that is rebuilt while Minor findings are open can be approved with `--accept-minor` directly. The gate names every current receipt of the same review, and a repair that changes nothing waits for the PO instead of asking for another review.
+- An agent command that ends without reading its whole prompt keeps its own exit code and output on macOS under load.
+- A runner that is busy when an agent ends reports a late timeout on macOS. Before, it stopped with `kill EPERM`.
+- The reference registry checks no longer depend on commits and a document that are not published, and the registry contract covers `optional_context`.
 - `run`, `status` and `decide` refuse an `APPROVED` or `NOT_REQUIRED` gate file that has no matching recorded decision or runner settlement. Gates completed by a batch import before this change must be approved again.
 - `decide --approve` refuses a waiting gate that already marks a Minor finding accepted; only `--accept-minor` in that command accepts one.
 - A batch import leaves a stage gate waiting when its file already marks a Minor finding accepted, and keeps the decision of a stage gate that is already approved.

@@ -43,6 +43,8 @@ controls.push(
   ['cyclic-unclassified-definition',()=>{const s=fresh(schema);s.$defs.cycle={type:'object',additionalProperties:{$ref:'#/$defs/cycle'}};return [schema,JSON.stringify(s)];}]
 );
 const observe = process.argv.includes('--observe-green'), receipts=[];
+const clean=spawnSync(process.execPath,['format/checks/reference-registry-coverage.cjs'],{cwd:root,env:process.env,encoding:'utf8'});
+assert.equal(clean.status,0,'coverage must be GREEN before controls: '+clean.stderr);
 try {
   for (const [label, mutate] of controls) {
     const [file, bytes]=mutate();
@@ -60,5 +62,6 @@ try {
   for(const [f,b] of originals)fs.writeFileSync(path.join(root,f),b);
   const prefix=observe?'closure-pre-fix':'closure-red-controls';
   // One receipt per line, split to keep each artifact under the file-size cap.
+  fs.mkdirSync(path.join(__dirname,'evidence/reference-registry'),{recursive:true});
   fs.writeFileSync(path.join(__dirname,'evidence/reference-registry',prefix+'.jsonl'),receipts.map(r=>JSON.stringify(r)).join('\n')+'\n');
 }

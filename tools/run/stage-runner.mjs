@@ -19,7 +19,7 @@ import {immutableJson, appendAudit} from './audit-store.mjs';
 import {prepareReceipt, persistReceipt} from './evidence-records.mjs';
 import {loadEvidence, selectHeads} from './evidence-heads.mjs';
 import {memberQueries, noImpactProof} from './gate-evidence.mjs';
-import {minorGatePending} from './minor-decisions.mjs';
+import {minorGatePending, receiptsAwaitingPo} from './minor-decisions.mjs';
 import {currentEvalEvidence} from './current-eval-evidence.mjs';
 import {retirementRows} from './retirement-preflight.mjs';
 import {reviewBinding, reviewBindingMatches} from './review-binding.mjs';
@@ -166,8 +166,9 @@ export async function runStage(root, config, registry, stage, options, previous,
       state.phase = config.review.enabled ? 'reviewer' : 'settled'; saveState(root, stage, state);
     }
     if (state.phase === 'reviewer') {
+      // The reviewed bytes are unchanged and only open Minors remain: that waits for the PO, not for another review.
+      if (currentReview() && minorGatePending(review)) {state.phase = 'settled'; break;}
       if (state.rounds.review >= state.effective_max_review) {
-        if (currentReview() && minorGatePending(review)) {state.phase = 'settled'; break;}
         if (state.review_invalidated) changedReviewStop();
         throw new RunnerError(`Review cap exhausted at ${stage}; PO scoped continuation required; ${recovery}`, 2);
       }
@@ -250,16 +251,17 @@ export async function runStage(root, config, registry, stage, options, previous,
     usedVersions: versionsUsed(config, stage, [row.definition])}).map(query => selectHeads(current, query)));
   const evidenceReason = selected.find(row => !row.eligible)?.reason;
   eligible &&= selected.every(row => row.eligible);
-  const receipt = receipts.get(definition.id);
+  const heads = selected.flatMap(row => row.heads);
+  const awaiting = new Map([...receipts].map(([id, receipt]) => [id, receiptsAwaitingPo(current.records.get(receipt), heads)]));
   const value = !eligible || (stage === 'handoff' && pins.dirty) || (stage === 'uiux' && pins.build === 'not-built') || (role.enabled && role.gate) ? 'PENDING' : 'NOT_REQUIRED';
   const model = {
     definition: {id: definition.id, version: definition.version}, scope: candidate.scope,
     states: {eval: prepared[0].receipt.execution.result, review: review.verdict ?? 'NOT_RUN', human: value, freshness: prepared[0].receipt.freshness, progress: eligible ? 'in-review' : 'draft', delivery: 'draft'},
-    receipts: [receipt], rounds: state.rounds, decision: null, exception_ids: [...new Set([...definition.exceptions, ...state.exception_ids])], candidate: {head: pins.head, base: pins.base, manifest: candidate.digest, build: pins.build},
+    receipts: awaiting.get(definition.id), rounds: state.rounds, decision: null, exception_ids: [...new Set([...definition.exceptions, ...state.exception_ids])], candidate: {head: pins.head, base: pins.base, manifest: candidate.digest, build: pins.build},
   };
   for (const scoped of candidates) {
     const preserved = scoped.definition.id !== definition.id ? retainScoped(root, config, scoped, previous, {noImpact}) : null;
-    const record = preserved ?? {...model, definition: {id: scoped.definition.id, version: scoped.definition.version}, scope: scoped.scope, receipts: [receipts.get(scoped.definition.id)], candidate: {...model.candidate, manifest: scoped.digest}};
+    const record = preserved ?? {...model, definition: {id: scoped.definition.id, version: scoped.definition.version}, scope: scoped.scope, receipts: awaiting.get(scoped.definition.id), candidate: {...model.candidate, manifest: scoped.digest}};
     writeLocal(root, `${config.gates.dir}/scoped/${scoped.definition.id}/${scoped.scope.revision}.json`, canonical(record) + '\n');
   }
   const data = {
@@ -268,7 +270,7 @@ export async function runStage(root, config, registry, stage, options, previous,
     change_requests: requests, invalidation: null, model,
   };
   validateGate(data, value, stage, root, config.gates.dir);
-  appendAudit(root, {type: 'change', scope: model.scope, after: model.scope.revision, refs: [definition.id, ...receipts.values()], reason: settlementReason(value, `${evidenceReason ?? 'all current heads eligible'}; skipped disabled outputs: ${finalContext.skipped.join(', ') || 'none'}; dirty=${pins.dirty}`)});
+  appendAudit(root, {type: 'change', scope: model.scope, after: model.scope.revision, refs: [definition.id, ...new Set([...awaiting.values()].flat())], reason: settlementReason(value, `${evidenceReason ?? 'all current heads eligible'}; skipped disabled outputs: ${finalContext.skipped.join(', ') || 'none'}; dirty=${pins.dirty}`)});
   writeGate(root, config, stage, value, data);
   print(`${stage}: GATE: ${value} -> ${config.gates.dir}/${stage}.md${evidenceReason ? `; ${evidenceReason}` : ''}`);
   return value;

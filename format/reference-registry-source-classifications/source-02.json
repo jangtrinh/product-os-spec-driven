@@ -82,7 +82,6 @@
 ["grammar:../SPEC.md:[\"pipeline\",{\"kind\":\"json\",\"path\":\"gates.dir\"}]",{"category":"reference","entry":"pipeline-gates-dir"}],
 ["grammar:../SPEC.md:[\"pipeline\",{\"kind\":\"json\",\"path\":\"evals.*[].per_file\"}]",{"category":"reference","entry":"pipeline-evals-per-file"}],
 ["statement:SPEC-FORMAT-v2.md:808b9fda0a7773dc4a243f5d9734664d7c58750d44d24ba5a3dab21a1f51f19e:0",{"category":"prose-review-boundary"}],
-["statement:SPEC-FORMAT-v2.md:4f6021a75ea7624075911c9d508d7f3fde74827acb2275a8494ed2bfcb012a96:0",{"category":"prose-review-boundary"}],
 ["statement:SPEC-FORMAT-v2.md:91c9ebd64f64116e0a38ba6e30323a4019e7fd981772f535e3e1e5b81684a61c:0",{"category":"prose-review-boundary"}],
 ["statement:SPEC-FORMAT-v2.md:43d8604d0b85efe1c6f7a10807a9b10db421920a89e9332ff3f832c13d3349f8:0",{"category":"prose-review-boundary"}],
 ["statement:SPEC-FORMAT-v2.md:d71b76a24fb11711284459ab75245849f778565c424eaff152d9df60947a758b:0",{"category":"prose-review-boundary"}],

@@ -350,6 +350,7 @@ Every message: `file:line: [CODE] what is wrong`, then `fix: <next action>`. Sev
 | S-TRACE-AC | qualified/local trace.ac has an existing owning AC |
 | S-TRACE-DECISION | trace.decisions exists in primary ledger |
 | S-TRACE-AMENDMENT | trace.amendments exists in primary contract |
+| S-PROSE-REF | story, qualified AC and REQ ids written in the text exist, compared once the spec has a story or a requirement; code spans, fences, comments, link targets and web addresses are not read, and an id recorded in an intake document belongs to its source |
 | S-BOARD | story/index board points to PNG or HTML board file |
 | S-SCREEN | story screens resolve when inventory or ui-contract exists |
 | S-PRIMARY | ≤1 primary each for prd/contract; exactly 1 when multiple |

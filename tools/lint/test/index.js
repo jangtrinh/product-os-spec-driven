@@ -30,3 +30,4 @@ import './manifest-folder-lifecycle.test.mjs';
 import './glossary-kit-citation.test.mjs';
 import './prd-us-column-deferral.test.mjs';
 import './open-amendment-transition.test.mjs';
+import './prose-id-references.test.mjs';
