@@ -33,7 +33,8 @@ test('T10: README host claims and the Pages facts stay on the tested-host bounda
   assert.match(readme, /Codex and Grok/);
   assert.match(readme, /Factory has plugin manifests that have not been smoke-tested\./);
   assert.doesNotMatch(readme, /Antigravity/i);
-  assert.ok(readme.includes(`version-${JSON.parse(read('tools/package.json')).version}-`), 'README badge names another version');
-  assert.match(page, /version-2\.4\.0/);
+  const badge = `version-${JSON.parse(read('tools/package.json')).version}-`;
+  assert.ok(readme.includes(badge), 'README badge names another version');
+  assert.ok(page.includes(badge), 'the project page badge names another version');
   assert.match(page, /Install the Claude Code plugin/);
 });
