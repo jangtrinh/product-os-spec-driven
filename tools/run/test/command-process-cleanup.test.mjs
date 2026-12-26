@@ -61,3 +61,9 @@ for (const code of ['EPIPE', 'ENOTCONN']) test(`a child that stops reading its i
 test('any other failure to write the input still rejects', async t => {
   await assert.rejects(closedInput(t, 'EIO'), {code: 'EIO'});
 });
+test('a timeout noticed after the child has ended reports its exit instead of failing the runner', async () => {
+  const pending = runCommand(`${JSON.stringify(process.execPath)} -e "process.exit(3)"`, {timeout: 600});
+  for (const until = Date.now() + 1500; Date.now() < until;); // the runner is busy while the child ends
+  const result = await pending;
+  assert.equal(result.code, 3); assert.equal(result.timedOut, true);
+});

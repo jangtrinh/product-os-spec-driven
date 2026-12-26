@@ -34,7 +34,11 @@ export async function runCommand(command, {cwd, input = '', append = [], timeout
     let stdout = '', stderr = '', timedOut = false, overflow = false, interrupted = false;
     const tree = child.pid ? processTree(child.pid) : null;
     let termination = null;
-    const terminate = () => { termination ??= tree?.terminate() ?? Promise.resolve(); };
+    const terminate = () => { termination ??= (tree?.terminate() ?? Promise.resolve()).catch(async error => {
+      // macOS refuses to signal a group whose processes have ended and are not collected yet: a busy runner sees the exit late.
+      await new Promise(resolve => setImmediate(resolve));
+      if (error.code !== 'EPERM' || child.exitCode === null && child.signalCode === null) { cleanup(); reject(error); }
+    }); };
     const interrupt = () => { interrupted = true; terminate(); };
     process.once('SIGINT', interrupt); process.once('SIGTERM', interrupt);
     const cleanup = () => {clearTimeout(timer); tree?.stop(); process.removeListener('SIGINT', interrupt); process.removeListener('SIGTERM', interrupt);};
