@@ -37,6 +37,7 @@ test('human gate accepts per-finding PO decision without rewriting reviewer rece
   assert.ok(poReviewForReceipt(observed, {value: 'APPROVED', data}, p.config.roles.po.approvers));
   const wrongScope = {value: 'APPROVED', data: {...data, model: {...data.model, scope: {...data.model.scope, ids: ['us']}}}};
   assert.equal(poReviewForReceipt(observed, wrongScope, p.config.roles.po.approvers), null);
+  assert.equal(poReviewForReceipt(observed, {value: 'APPROVED', data}, ['other-po@example.test']), null);
   const result = p.run(); assert.equal(result.code, 0, result.out); assert.deepEqual(fs.readFileSync(receipt), before);
   data.review.findings[0].accepted_by = 'dev@example.test'; writeGate(p.root, p.config, 'prd', 'APPROVED', data);
   assert.equal(p.run().code, 3);

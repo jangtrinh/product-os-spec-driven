@@ -96,6 +96,8 @@ export function importDecision(root, config, registry, options, print) {
       return model.states.human === 'APPROVED' && model.states.freshness === 'CURRENT';
     });
     const gate = readGate(root, config, stage);
+    // Another decision already approved this gate, or it marks a Minor accepted, which only decide.mjs can record.
+    if (gate?.value === 'APPROVED' && gate.data.model.decision !== decision.id || gate?.data.review.findings.some(row => row.disposition === 'accepted-minor')) continue;
     if (gate && all && reviewEligible(gate.data.review, {required: true, approvers: config.roles.po.approvers ?? []})) {
       const data = {...gate.data, approval: {by: decision.by, at: decision.at}, model: {...gate.data.model, decision: decision.id, states: {...gate.data.model.states, human: 'APPROVED'}}};
       validateGate(data, 'APPROVED', stage, root, config.gates.dir);

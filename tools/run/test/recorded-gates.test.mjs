@@ -53,6 +53,10 @@ test('a NOT_REQUIRED gate file the runner did not settle stops the run', t => {
   const p = waiting(t); edit(p, 'prd', data => { data.model.states.human = 'NOT_REQUIRED'; });
   refused(p); assert.equal(fs.existsSync(file(p, 'review/gates/us.md')), false);
 });
+test('a settled gate is refused when its receipts were removed', t => {
+  const p = projectFixture(t, ['prd', 'us']); p.config.roles.po.enabled = false; p.save(); assert.equal(p.run().code, 0);
+  edit(p, 'prd', data => { data.model.receipts = []; }); refused(p);
+});
 for (const [name, change] of [
   ['the decision record is missing', p => fs.rmSync(file(p, `review/decisions/${p.gate('prd').data.model.decision}.json`))],
   ['the decision record was altered', p => { const relative = `review/decisions/${p.gate('prd').data.model.decision}.json`; p.write(relative, {...json(p, relative), reason: 'Other reason'}); }],
@@ -60,9 +64,11 @@ for (const [name, change] of [
   ['the approver differs', p => edit(p, 'prd', data => { data.approval.by = 'dev@example.test'; })],
   ['the approval time differs', p => edit(p, 'prd', data => { data.approval.at = '2026-01-01T00:00:00.000Z'; })],
   ['the candidate differs', p => edit(p, 'prd', data => { data.model.candidate.head = 'other-head'; })],
+  ['its receipts were removed', p => edit(p, 'prd', data => { data.model.receipts = []; })],
+  ['the decision record is not a record', p => p.write(`review/decisions/${p.gate('prd').data.model.decision}.json`, 'null\n')],
 ]) test(`an approved gate is refused when ${name}`, t => {
   const p = approved(t); change(p);
-  const result = p.run(); assert.equal(result.code, 3, result.out); assert.equal(fs.existsSync(file(p, 'review/gates/us.md')), false);
+  const result = p.run(); assert.equal(result.code, 3, result.out); assert.match(result.out, /^review\/gates\/prd\.md/); assert.equal(fs.existsSync(file(p, 'review/gates/us.md')), false);
 });
 test('status does not call a stage settled when its spec no longer matches the reviewed evidence', t => {
   const p = approved(t); p.write('spec/prd.txt', 'Edited after approval\n');
@@ -70,6 +76,12 @@ test('status does not call a stage settled when its spec no longer matches the r
   assert.equal(p.run().code, 2);
   const result = status(p); assert.equal(result.code, 0, result.out); const value = JSON.parse(result.out);
   assert.equal(value.stages[0].settled, false); assert.equal(value.next_stage, 'prd');
+});
+test('status still shows a project whose evidence the runner cannot use', t => {
+  const p = approved(t); p.write('review/receipts/broken.json', {id: 'broken'});
+  const run = p.run(); assert.equal(run.code, 2, run.out); assert.match(run.out, /Q-RECEIPT/);
+  const result = status(p); assert.equal(result.code, 0, result.out); assert.equal(JSON.parse(result.out).stages[0].settled, false);
+  assert.match(node(p, 'status', []).out, /prd: APPROVED \(not settled\)/);
 });
 test('a decision recorded for one stage does not approve another', t => {
   const p = approved(t); assert.equal(p.run().code, 2);

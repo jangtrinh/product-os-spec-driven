@@ -35,6 +35,11 @@ export function projectStatus(project, configPath = 'config/pipeline.yaml') {
     return pinsOf(newest ?? pinned[0]);
   };
   let evidence;
+  // The same evidence check the runner applies before it moves past a gate. Evidence it cannot use (code 2) settles nothing; the run command prints why.
+  const passes = (stage, gate) => {
+    try { return passedGateEligible(root, config, registry, stage, gate, gate.data.model.candidate, {context: evidence ??= loadEvidence(root, config)}); }
+    catch (error) { if (error.code === 2) return false; throw error; }
+  };
   const stages = enabled.map(stage => {
     const gate = readGate(root, config, stage), state = states.get(stage);
     const changed = gate ? gateChanges(root, config, registry, stage, gate, gate.data.model?.candidate ?? state.pins) : [];
@@ -44,9 +49,7 @@ export function projectStatus(project, configPath = 'config/pipeline.yaml') {
     const run = runCommand(root, state.pins ?? inheritedPins(stage), configPath);
     const decide = `node tools/run/decide.mjs ${projectArg} --stage ${stage} --as <po-email>`;
     const next = gate?.value === 'PENDING' && freshness !== 'STALE' ? `${decide} --approve${gate.data.review.findings.filter(f => f.severity === 'Minor' && f.disposition === 'open').map(f => ` --accept-minor ${shellQuote(f.id)} --reason "<text>" --follow-up "<text>"`).join('')}` : continuation ? `${decide} --continue --reason "<text>"` : run;
-    // The same evidence check the runner applies before it moves past a gate.
-    const settled = ['APPROVED', 'NOT_REQUIRED'].includes(gate?.value) && freshness === 'CURRENT' && !gate.data.invalidation
-      && passedGateEligible(root, config, registry, stage, gate, gate.data.model.candidate, {context: evidence ??= loadEvidence(root, config)});
+    const settled = ['APPROVED', 'NOT_REQUIRED'].includes(gate?.value) && freshness === 'CURRENT' && !gate.data.invalidation && passes(stage, gate);
     return {stage, gate: gate?.value ?? 'none', freshness, changed_inputs: changed, settled, phase: state.phase, fix: {used: state.rounds.eval_fix, cap: state.effective_max_fix}, review: {used: state.rounds.review, cap: state.effective_max_review}, cap_exhausted: exhausted, continuation_possible: continuation, review_verdict: gate?.data.review.verdict ?? state.review_result?.verdict ?? null, findings: gate?.data.review.findings ?? state.review_result?.findings ?? [], review_file: gate?.data.review.report ?? state.review_result?.report ?? null, open_q_ids: stage === 'intake' ? [] : questions.map(q => q.id), next_command: next};
   });
   const next = stages.find(row => !row.settled);

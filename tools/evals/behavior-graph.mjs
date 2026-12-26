@@ -3,6 +3,8 @@ import path from 'node:path';
 import {loadRegistries} from '../run/registries.mjs';
 import {invalidateGates} from '../run/invalidate-gates.mjs';
 import {writeGate} from '../run/gate-files.mjs';
+import {appendAudit} from '../run/audit-store.mjs';
+import {settlementReason} from '../run/recorded-gates.mjs';
 import {sha256} from '../lib/config/path-selection.mjs';
 import {prepareControl} from './behavior-project.mjs';
 
@@ -28,7 +30,9 @@ export function graphControl(c,complete) {
   check('establish prior eligible gates',run('establish-graph-gates').code,0);
   const receiptId=p.gate('prd').data.model.receipts[0];
   const receipt=json(`review/receipts/${receiptId}.json`);
-  const gate=p.gate('prd');gate.data.model.receipts.push('case-graph-proof');writeGate(p.root,p.config,'prd','NOT_REQUIRED',gate.data);
+  const gate=p.gate('prd');gate.data.model.receipts.push('case-graph-proof');
+  appendAudit(p.root,{type:'change',scope:gate.data.model.scope,refs:[gate.data.model.definition.id,...gate.data.model.receipts],reason:settlementReason('NOT_REQUIRED','case graph proof added')});
+  writeGate(p.root,p.config,'prd','NOT_REQUIRED',gate.data);
   const graph={version:'1',complete,nodes,edges};
   invoke('materialize-case-graph-observation',()=>graphReceipt(p,receipt,'case-graph-proof'));
   const proof=invoke('materialize-and-certify-case-census',()=>certifiedFixtureGraph(p,graph,receipt,'case-graph-proof'));
