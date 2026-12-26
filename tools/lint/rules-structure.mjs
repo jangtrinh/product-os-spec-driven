@@ -1,4 +1,6 @@
-import { headings } from '../lib/md.mjs';
+import { headings, parseTables, strip } from '../lib/md.mjs';
+import { proseLines } from '../lib/markdown-prose.mjs';
+import { lineOf } from '../lib/structure.mjs';
 import { frontMatterLine } from './rules-docs.mjs';
 
 const dupes = (list, key) => { const seen = new Map(); const out = []; for (const x of list) { const k = key(x); if (seen.has(k)) out.push([seen.get(k), x]); else seen.set(k, x); } return out; };
@@ -10,6 +12,7 @@ export function structureRules(model, P) {
   ledgerRules(model, P);
   amendmentRules(model, P);
   traceRules(model, P);
+  proseReferenceRules(model, P);
   boardRules(model, P);
   primaryRules(model, P);
 }
@@ -83,6 +86,33 @@ function traceRules(model, P) {
       const m = /^((?:US-(?:\d+|P\d+)|NF-\d+))\.(AC-\d+)$/.exec(x);
       if (m && (!storyIds.has(m[1]) || !acOf.get(m[1]).has(m[2]))) P.add('S-TRACE-AC', d.rel, line, `trace.ac cites ${x}, which does not exist`, 'fix the story or AC id');
     }
+  }
+}
+
+const PROSE_ID = /(?<![\w.#-]|(?<!(?:US|NF|AC|REQ)-P?\d+)\/)(?:((?:US-P?|NF-)\d+)(?:\.(AC-\d+)|(?!\.\d))|REQ-\d+(?!\.\d))(?![\w-])/g;
+
+/* Ids written in sentences. Intake keeps the numbering of its source, so an id recorded there may be cited anywhere. */
+function proseReferenceRules(model, P) {
+  const reqs = new Set(model.reqs.map((r) => r.id));
+  const acOf = new Map(model.stories.map((s) => [s.doc.id, new Set(s.ac.rows.map((r) => r.id))]));
+  const source = new Set(model.ofType('intake').flatMap((d) => [...d.body.matchAll(PROSE_ID)].flatMap((m) => [m[0], m[1]])));
+  /* Migration keeps obligations that a note holds in its own acceptance table, under a qualified id. */
+  const rows = new Set(model.docs.flatMap((d) => parseTables(d.body)).filter((t) => /^ID$/i.test(t.header[0]) && t.header.some((h) => /^then\b/i.test(h))).flatMap((t) => t.rows.map((r) => strip(r[0]))));
+  const unknown = ([id, story, ac]) => {
+    if (rows.has(id) || source.has(id) || story && !acOf.has(story) && source.has(story)) return null;
+    if (!story) return reqs.size && !reqs.has(id) ? 'no PRD defines it' : null;
+    if (!acOf.size || acOf.has(story) && (!ac || acOf.get(story).has(ac))) return null;
+    return acOf.has(story) ? `${story} has no such AC row` : 'no story document has that id';
+  };
+  for (const d of model.docs) {
+    if (d.type === 'intake') continue;
+    proseLines(d.body).forEach((raw, i) => {
+      const found = new Map([...raw.replace(/\]\([^()]*(?:\([^()]*\)[^()]*)*\)/g, ']').replace(/https?:\/\/\S+/g, ' ').matchAll(PROSE_ID)].map((m) => [m[0], m]));
+      for (const [id, m] of found) {
+        const reason = unknown(m);
+        if (reason) P.add('S-PROSE-REF', d.rel, lineOf(d, i), `${id} is mentioned in the text, but ${reason}`, `fix the id or add what it names; write an id that belongs to another document or was dropped as code: \`${id}\``);
+      }
+    });
   }
 }
 

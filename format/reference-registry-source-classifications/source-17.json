@@ -123,5 +123,8 @@
 ["token:packet-interchange.md:b70a78c2fd5b53f97faa6b8758116c8dae57b5a97a669470353297f3be9b91ed:0:2",{"category":"human-label"}],
 ["token:packet-interchange.md:b70a78c2fd5b53f97faa6b8758116c8dae57b5a97a669470353297f3be9b91ed:0:3",{"category":"human-label"}],
 ["cell:packet-interchange.md:b70a78c2fd5b53f97faa6b8758116c8dae57b5a97a669470353297f3be9b91ed:0:0",{"category":"human-label"}],
-["cell:packet-interchange.md:b70a78c2fd5b53f97faa6b8758116c8dae57b5a97a669470353297f3be9b91ed:0:1",{"category":"human-label"}]
+["cell:packet-interchange.md:b70a78c2fd5b53f97faa6b8758116c8dae57b5a97a669470353297f3be9b91ed:0:1",{"category":"human-label"}],
+["statement:SPEC-FORMAT-v2.md:5731fa19396827d9e962c8c534ce480907bdde58de8bbb3c08b6f02f30d25d01:0",{"category":"prose-review-boundary"}],
+["cell:SPEC-FORMAT-v2.md:5731fa19396827d9e962c8c534ce480907bdde58de8bbb3c08b6f02f30d25d01:0:0",{"category":"human-label"}],
+["cell:SPEC-FORMAT-v2.md:5731fa19396827d9e962c8c534ce480907bdde58de8bbb3c08b6f02f30d25d01:0:1",{"category":"human-label"}]
 ]

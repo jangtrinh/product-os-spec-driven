@@ -17,7 +17,8 @@ export const CONTROLS=[...coreControls,...v2Controls,...historyControls,...gateC
  ['E-INPUT',t=>{for(const f of t.files().filter(f=>f.endsWith('.md')))t.remove(f);}],
  ['E-SCHEMA',t=>{const folder=path.join(t.root,'tests/schemas');fs.cpSync(fileURLToPath(new URL('../../format/schema/',import.meta.url)),folder,{recursive:true});fs.rmSync(path.join(folder,'manifest.schema.json'));t.options.schemaDir=folder;}],
  ['E-RULE',t=>{t.options.rules={planted:()=>{throw new Error('seeded exception');}};}],
-...v3Controls,...currentReceiptControls,...evidenceHeadControls];
+...v3Controls,...currentReceiptControls,...evidenceHeadControls,
+ ['S-PROSE-REF',t=>t.edit('prd/PRD.md',s=>s+'\nThe export follows US-9000.AC-01.\n')]];
 export function plant(mutate) {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'spec-driven-lint-'));fs.cpSync(EXAMPLE,root,{recursive:true});
   const abs=rel=>path.join(root,rel),options={},t={root,options,
