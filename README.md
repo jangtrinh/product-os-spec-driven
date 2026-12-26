@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.4.0-202020?style=flat-square&labelColor=202020&color=202020" alt="Version 2.4.0" height="28"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.4.1-202020?style=flat-square&labelColor=202020&color=202020" alt="Version 2.4.1" height="28"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm_NC_1.0.0-202020?style=flat-square&labelColor=202020&color=202020" alt="PolyForm Noncommercial 1.0.0" height="28"></a>
   <img src="https://img.shields.io/badge/runtime-Node-202020?style=flat-square&labelColor=202020&color=202020" alt="Node runtime" height="28">
   <img src="https://img.shields.io/badge/local--first-202020?style=flat-square&labelColor=202020&color=202020" alt="Local-first" height="28">

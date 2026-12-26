@@ -4,6 +4,8 @@ All notable changes to this kit are documented here. This project uses the Keep 
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-26
+
 ### Added
 
 - Lint fails a story, qualified acceptance criterion or REQ id written in the text when nothing defines it (`S-PROSE-REF`). A spec that passed before can fail on such an id: correct it, or write an id that was dropped or belongs to another document as code. Ids recorded in an intake document stay citable, and stories and requirements are compared only once the spec has one.
