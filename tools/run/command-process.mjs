@@ -46,7 +46,8 @@ export async function runCommand(command, {cwd, input = '', append = [], timeout
     };
     child.stdout.on('data', chunk => collect('out', chunk));
     child.stderr.on('data', chunk => collect('err', chunk));
-    child.stdin.on('error', error => { if (error.code !== 'EPIPE') reject(error); });
+    // The child may close its input before the prompt is written; macOS reports that as EPIPE or ENOTCONN.
+    child.stdin.on('error', error => { if (!['EPIPE', 'ENOTCONN'].includes(error.code)) reject(error); });
     child.on('error', error => { cleanup(); reject(new RunnerError(`Command not runnable: ${command}: ${error.code}`, 4)); });
     child.on('close', async (code, signal) => {
       clearTimeout(timer);

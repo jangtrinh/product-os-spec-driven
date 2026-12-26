@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import {runCommand} from '../command-process.mjs';
@@ -47,4 +48,16 @@ test('interrupt waits for detached descendant cleanup before returning failure',
   assert.equal(JSON.parse(stdout).failed, true);
   assert.equal(JSON.parse(stdout).result.interrupted, true);
   assert.equal(dead(pid), true, `detached grandchild ${pid} survived interrupt`);
+});
+// The child here exits by itself; only the write to its stdin fails, with the code the platform reports.
+const closedInput = (t, code) => {
+  t.mock.method(net.Socket.prototype, 'end', function () {return this.destroy(Object.assign(new Error(`write ${code}`), {code}));}, {times: 1});
+  return runCommand(`${JSON.stringify(process.execPath)} -e "console.log('done');process.exit(3)"`, {input: 'prompt', timeout: 10_000});
+};
+for (const code of ['EPIPE', 'ENOTCONN']) test(`a child that stops reading its input early still reports its own exit and output (${code})`, async t => {
+  const result = await closedInput(t, code);
+  assert.equal(result.code, 3); assert.equal(result.stdout.trim(), 'done');
+});
+test('any other failure to write the input still rejects', async t => {
+  await assert.rejects(closedInput(t, 'EIO'), {code: 'EIO'});
 });
