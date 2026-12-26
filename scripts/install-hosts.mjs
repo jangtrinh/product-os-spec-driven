@@ -28,7 +28,7 @@ export function installHosts(argv = process.argv.slice(2), print = console.log) 
       if (body.includes('${CLAUDE_PLUGIN_ROOT}')) throw Error(`Unresolved kit root in ${name}`);
       return {name, link, target, body};
     });
-    const linked = row => path.resolve(path.dirname(row.link), fs.readlinkSync(row.link));
+    const linked = row => path.resolve(fs.realpathSync(path.dirname(row.link)), fs.readlinkSync(row.link));
     // A link this installer made from another kit folder, such as the previous release, points into the same bundle store.
     const ours = row => { const [id, ...rest] = path.relative(bundles, linked(row)).split(path.sep); return /^[0-9a-f]{16}$/.test(id) && rest.join('/') === `${opt.host}/${row.name}`; };
     // Check every collision before creating or changing any file.
