@@ -12,6 +12,8 @@ Thanks for helping improve this source-available kit. By contributing, you agree
 
 ## Run the gates
 
+The suites need two modules this repository does not install. Install `ajv@8` in a folder outside the checkout and point `SPEC_AJV_MODULE` at its `ajv/dist/2020.js`. The reader suite also needs Playwright with Chromium: set `PLAYWRIGHT_FROM` to the folder whose `node_modules` holds `playwright`. Without them the affected tests fail and name the missing module.
+
 Run these from the repository root:
 
 ```sh
@@ -20,6 +22,7 @@ node --test tools/lint/test/
 node --test tools/reader/test/
 node --test tools/evals/test/
 node --test tools/release/test/
+node --test tools/migrate/test/
 ```
 
 For the public-content check specifically:

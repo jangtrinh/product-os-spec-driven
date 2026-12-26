@@ -10,6 +10,7 @@ All notable changes to this kit are documented here. This project uses the Keep 
 - `decide --approve` refuses a waiting gate that already marks a Minor finding accepted; only `--accept-minor` in that command accepts one.
 - `status` applies the runner's evidence check before it calls a stage settled, and its text output marks an approved gate that is not settled.
 - `install-hosts` moves its own `spec-*` links to the kit folder it runs from, so a newer release installs over an older one. It still refuses links and folders it did not create.
+- The security policy names the current release line, and the contributor guide lists every test suite and the modules the suites need.
 
 ## [2.4.0] - 2026-10-16
 
