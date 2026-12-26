@@ -55,6 +55,14 @@ for (const [name, minor, args, email] of [
   const p = fixture(t, minor); const before = snapshot(p.root); const result = decide(p, args, email);
   assert.equal(result.code, 3, result.out); assert.deepEqual(snapshot(p.root), before);
 });
+for (const [name, change] of [
+  ['already accepted', {disposition: 'accepted-minor', accepted_by: 'po@example.test', reason: 'Presentation only', follow_up: 'Later'}],
+  ['rejected', {disposition: 'rejected', reason: 'Not needed'}],
+]) test(`a waiting gate whose Minor finding is marked ${name} refuses a plain approval that does not name it`, t => {
+  const p = fixture(t, true); const {data} = p.gate('prd'); Object.assign(data.review.findings[0], change);
+  writeGate(p.root, p.config, 'prd', 'PENDING', data); const before = snapshot(p.root);
+  const result = decide(p); assert.equal(result.code, 3, result.out); assert.deepEqual(snapshot(p.root), before);
+});
 for (const file of ['input/po-spec.txt', 'prompts/_common.md', 'spec/prd.txt']) test(`changed ${file} refuses without invalidating files`, t => {
   const p = fixture(t, true); fs.appendFileSync(path.join(p.root, file), '\nChanged after review.\n');
   const before = snapshot(p.root); const result = decide(p, ['--request-changes', 'Repair']);
