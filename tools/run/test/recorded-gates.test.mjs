@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {projectFixture} from '../../../fixtures/runner/project-fixture.mjs';
 import {canonical} from '../../lib/config/strict-json.mjs';
+import {sha256} from '../../lib/config/path-selection.mjs';
 
 const tool = name => fileURLToPath(new URL(`../${name}.mjs`, import.meta.url));
 const node = (p, name, args) => {
@@ -62,6 +63,13 @@ for (const [name, change] of [
 ]) test(`an approved gate is refused when ${name}`, t => {
   const p = approved(t); change(p);
   const result = p.run(); assert.equal(result.code, 3, result.out); assert.equal(fs.existsSync(file(p, 'review/gates/us.md')), false);
+});
+test('status does not call a stage settled when its spec no longer matches the reviewed evidence', t => {
+  const p = approved(t); p.write('spec/prd.txt', 'Edited after approval\n');
+  edit(p, 'prd', data => { data.outputs['spec/prd.txt'] = sha256(fs.readFileSync(file(p, 'spec/prd.txt'))); });
+  assert.equal(p.run().code, 2);
+  const result = status(p); assert.equal(result.code, 0, result.out); const value = JSON.parse(result.out);
+  assert.equal(value.stages[0].settled, false); assert.equal(value.next_stage, 'prd');
 });
 test('a decision recorded for one stage does not approve another', t => {
   const p = approved(t); assert.equal(p.run().code, 2);

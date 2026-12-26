@@ -12,7 +12,8 @@ import {shellQuote, runCommand} from './decision-commands.mjs';
 import {openQuestions} from './open-questions.mjs';
 import {parseJson} from '../lib/config/strict-json.mjs';
 import {localPath} from '../lib/config/path-selection.mjs';
-import {gateChanges} from './invalidate-gates.mjs';
+import {gateChanges, passedGateEligible} from './invalidate-gates.mjs';
+import {loadEvidence} from './evidence-heads.mjs';
 import {ignoredContext} from './optional-context.mjs';
 
 export function projectStatus(project, configPath = 'config/pipeline.yaml') {
@@ -33,6 +34,7 @@ export function projectStatus(project, configPath = 'config/pipeline.yaml') {
     const newest = pinned.filter(name => audited.has(name)).sort((a, b) => (audited.get(b) > audited.get(a) ? 1 : -1))[0];
     return pinsOf(newest ?? pinned[0]);
   };
+  let evidence;
   const stages = enabled.map(stage => {
     const gate = readGate(root, config, stage), state = states.get(stage);
     const changed = gate ? gateChanges(root, config, registry, stage, gate, gate.data.model?.candidate ?? state.pins) : [];
@@ -42,7 +44,9 @@ export function projectStatus(project, configPath = 'config/pipeline.yaml') {
     const run = runCommand(root, state.pins ?? inheritedPins(stage), configPath);
     const decide = `node tools/run/decide.mjs ${projectArg} --stage ${stage} --as <po-email>`;
     const next = gate?.value === 'PENDING' && freshness !== 'STALE' ? `${decide} --approve${gate.data.review.findings.filter(f => f.severity === 'Minor' && f.disposition === 'open').map(f => ` --accept-minor ${shellQuote(f.id)} --reason "<text>" --follow-up "<text>"`).join('')}` : continuation ? `${decide} --continue --reason "<text>"` : run;
-    const settled = ['APPROVED', 'NOT_REQUIRED'].includes(gate?.value) && freshness === 'CURRENT' && !gate.data.invalidation;
+    // The same evidence check the runner applies before it moves past a gate.
+    const settled = ['APPROVED', 'NOT_REQUIRED'].includes(gate?.value) && freshness === 'CURRENT' && !gate.data.invalidation
+      && passedGateEligible(root, config, registry, stage, gate, gate.data.model.candidate, {context: evidence ??= loadEvidence(root, config)});
     return {stage, gate: gate?.value ?? 'none', freshness, changed_inputs: changed, settled, phase: state.phase, fix: {used: state.rounds.eval_fix, cap: state.effective_max_fix}, review: {used: state.rounds.review, cap: state.effective_max_review}, cap_exhausted: exhausted, continuation_possible: continuation, review_verdict: gate?.data.review.verdict ?? state.review_result?.verdict ?? null, findings: gate?.data.review.findings ?? state.review_result?.findings ?? [], review_file: gate?.data.review.report ?? state.review_result?.report ?? null, open_q_ids: stage === 'intake' ? [] : questions.map(q => q.id), next_command: next};
   });
   const next = stages.find(row => !row.settled);
@@ -75,7 +79,7 @@ export function status(argv = process.argv.slice(2), print = console.log) {
     if (json) print(JSON.stringify(value));
     else {
       print(`PRODUCT:OS Spec Driven — ${value.project}`);
-      for (const row of value.stages) print(`${row.stage}: ${row.gate}; fix ${row.fix.used}/${row.fix.cap}; review ${row.review.used}/${row.review.cap}; continuation ${row.continuation_possible ? 'possible (PO only)' : 'no'}${row.review_file ? `; review ${row.review_file}` : ''}`);
+      for (const row of value.stages) print(`${row.stage}: ${row.gate}${!row.settled && ['APPROVED', 'NOT_REQUIRED'].includes(row.gate) ? ' (not settled)' : ''}; fix ${row.fix.used}/${row.fix.cap}; review ${row.review.used}/${row.review.cap}; continuation ${row.continuation_possible ? 'possible (PO only)' : 'no'}${row.review_file ? `; review ${row.review_file}` : ''}`);
       for (const group of value.ignored_context) {
         print(`Ignored ${group.folder}:`);
         for (const row of group.files) print(`- ${row.file}: ${row.reason}`);
