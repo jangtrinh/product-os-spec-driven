@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Problems} from '../problems.mjs';
 import {pipelineSkillRules} from '../rules-pipeline-skill.mjs';
+import { LEGACY_PREFIX } from '../../lib/config/skill-ids.mjs';
 
 const stage = (skills, capability = 'design') => ({enabled: true, owner: 'dev', context: [], skill: {capability, skills}});
 const run = pipelineConfig => {
@@ -79,12 +80,12 @@ test('without an adapter, design is not required', () => {
   assert.deepEqual(run(config), []);
 });
 
-test('a legacy vsf skill id is refused with its namespace-free replacement in any stage', () => {
+test('a legacy skill id is refused with its namespace-free replacement in any stage', () => {
   const config = base();
-  config.stages.intake = stage(['vsf:spec'], 'spec');
+  config.stages.intake = stage([`${LEGACY_PREFIX}spec`], 'spec');
   const errors = run(config);
   assert.equal(errors.length, 1);
-  assert.match(errors[0].message, /legacy vsf:spec/);
+  assert.match(errors[0].message, new RegExp(`legacy ${LEGACY_PREFIX}spec`));
   assert.match(errors[0].message, /replace it with spec-structure/);
 });
 

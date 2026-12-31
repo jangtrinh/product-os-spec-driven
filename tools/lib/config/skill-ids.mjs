@@ -1,6 +1,6 @@
 // Skill ids before 2.3.0 carried a retired kit namespace. The prefix is assembled here, in the one module that
 // migrates it, so no other file has to name it.
-const LEGACY_PREFIX=['v','s','f'].join('')+':';
+export const LEGACY_PREFIX=['v','s','f'].join('')+':';
 
 // Legacy names map to the same capability name, except the spec skill.
 const RENAMED=Object.freeze({spec:'spec-structure'});

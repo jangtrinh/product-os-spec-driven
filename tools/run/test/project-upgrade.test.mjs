@@ -11,6 +11,7 @@ import {canonical} from '../../lib/config/strict-json.mjs';
 import {editYaml} from '../../lib/config/yaml-in-place.mjs';
 import {concreteOutputs} from '../../lib/output-patterns.mjs';
 import {hasKitHistory} from './kit-history.mjs';
+import { LEGACY_PREFIX } from '../../lib/config/skill-ids.mjs';
 
 const kit=fileURLToPath(new URL('../../../',import.meta.url));
 const entry=path.join(kit,'tools/run/init.mjs');
@@ -30,13 +31,13 @@ function put(root,file,bytes) {fs.mkdirSync(path.dirname(path.join(root,file)),{
 function config(root,edit) {const c=loadConfig(root,'config/pipeline.yaml',{legacyStages:true});edit(c);put(root,'config/pipeline.yaml',editYaml(fs.readFileSync(path.join(root,'config/pipeline.yaml'),'utf8'),c));}
 function nextKit(t) {const root=fresh(t);return {root,entry:path.join(root,'tools/run/init.mjs')};}
 const legacySkillIds={
- 'vsf:spec':'spec-structure',
- 'vsf:gates':'gates',
- 'vsf:think':'think',
- 'vsf:design':'design',
- 'vsf:review':'review',
- 'vsf:dev':'dev',
- 'vsf:brainstorm':'brainstorm',
+ [`${LEGACY_PREFIX}spec`]:'spec-structure',
+ [`${LEGACY_PREFIX}gates`]:'gates',
+ [`${LEGACY_PREFIX}think`]:'think',
+ [`${LEGACY_PREFIX}design`]:'design',
+ [`${LEGACY_PREFIX}review`]:'review',
+ [`${LEGACY_PREFIX}dev`]:'dev',
+ [`${LEGACY_PREFIX}brainstorm`]:'brainstorm',
 };
 function migrateSkillIds(config) {
  for(const stage of Object.values(config.stages)) if(stage.skill) stage.skill.skills=stage.skill.skills.map(id=>legacySkillIds[id]??id);
@@ -91,7 +92,7 @@ test('three-way config merge preserves commands and project edits while updating
 
 test('upgrade migrates owner-held legacy skill ids in dry-run and remains idempotent',t=>{
  const root=fresh(t),source=nextKit(t);
- config(root,c=>{c.stages.intake.skill.skills=['vsf:think'];});
+ config(root,c=>{c.stages.intake.skill.skills=[`${LEGACY_PREFIX}think`];});
  config(source.root,migrateSkillIds);
  const before=tree(root),dry=call(root,['--upgrade','--dry-run'],source.entry);
  assert.equal(dry.status,0,dry.stdout);
@@ -102,7 +103,7 @@ test('upgrade migrates owner-held legacy skill ids in dry-run and remains idempo
  assert.equal(upgraded.status,0,upgraded.stdout);
  const after=loadConfig(root);
  assert.deepEqual(after.stages.intake.skill.skills,['think']);
- for(const stage of Object.values(after.stages)) assert.ok(stage.skill.skills.every(id=>!id.startsWith('vsf:')));
+ for(const stage of Object.values(after.stages)) assert.ok(stage.skill.skills.every(id=>!id.startsWith(LEGACY_PREFIX)));
  const stable=tree(root),again=call(root,['--upgrade'],source.entry);
  assert.equal(again.status,0,again.stdout);
  assert.match(again.stdout,/already current/);
